@@ -84,6 +84,7 @@ pub mod sys {
     pub const VCPU_SETGPR: u64 = 112;
     pub const MSR: u64 = 113;
     pub const VCPU_TRAPIO: u64 = 114;
+    pub const VCPU_MSR_PASSTHRU: u64 = 118;
     pub const TICKS_RUN: u64 = 94;
     pub const MAP_FRAME: u64 = 92;
 
@@ -231,6 +232,12 @@ pub fn msr_write(msr: u32, val: u64) {
 pub fn vcpu_trapio(slot: usize, port: u16, trap: bool) {
     unsafe { sys::raw3(sys::VCPU_TRAPIO, slot as u64, port as u64, trap as u64) };
 }
+/// Stop intercepting `msr` in the VMCS MSR bitmap so L0 virtualizes it natively
+/// (needed for GS_BASE/KERNEL_GS_BASE so the guest's swapgs works).
+pub fn vcpu_msr_passthru(slot: usize, msr: u32) {
+    unsafe { sys::raw3(sys::VCPU_MSR_PASSTHRU, slot as u64, msr as u64, 0) };
+}
+
 
 /// Slot of the most recently received transferred capability, or -1.
 pub fn last_cap_slot() -> i64 {
