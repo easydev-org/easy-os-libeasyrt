@@ -32,6 +32,7 @@ pub mod sys {
     pub const SHARED_PHYS: u64 = 41;
     pub const PLATFORM_DEVICE: u64 = 42;
     pub const SPAWN: u64 = 50;
+    pub const THREAD_CREATE: u64 = 115;
     pub const WAIT: u64 = 51;
     pub const YIELD: u64 = 52;
     pub const SLEEP: u64 = 53;
@@ -494,6 +495,14 @@ pub fn spawn(image: &[u8]) -> Option<usize> {
 }
 
 /// Wait for child `tid`; returns its exit code.
+/// Create a thread that shares the CALLER's address space (same memory).
+/// `entry` is an `extern "C" fn(arg: u64)`; the new thread gets an independent
+/// user stack at `stack_top`. Returns the new tid, or None.
+pub fn thread_create(entry: u64, stack_top: u64, arg: u64) -> Option<usize> {
+    let r = unsafe { sys::raw3(sys::THREAD_CREATE, entry, stack_top, arg) };
+    if r == u64::MAX { None } else { Some(r as usize) }
+}
+
 pub fn wait(tid: usize) -> i64 {
     (unsafe { sys::raw3(sys::WAIT, tid as u64, 0, 0) }) as i64
 }
