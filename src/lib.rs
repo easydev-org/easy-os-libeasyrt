@@ -956,3 +956,35 @@ where
         }
     }
 }
+
+// ---- vDSO-style clock page (READ-only, mapped at a fixed VA by the kernel) ----
+/// Fixed user VA where the kernel maps the read-only clock page.
+pub const CLOCK_VA: u64 = 0x80_2000_0000;
+
+#[repr(C)]
+struct ClockPage {
+    magic: u64,
+    ticks: u64,
+    hz: u64,
+    seconds: u64,
+    millis: u64,
+}
+
+/// Read the raw timer tick count (no syscall — a plain memory load).
+#[inline]
+pub fn clock_ticks() -> u64 {
+    // SAFETY: the kernel maps this page READ-only into every task at CLOCK_VA.
+    unsafe { core::ptr::read_volatile((CLOCK_VA + 8) as *const u64) }
+}
+
+/// Timer frequency in Hz (ticks per second).
+#[inline]
+pub fn clock_hz() -> u64 {
+    unsafe { core::ptr::read_volatile((CLOCK_VA + 16) as *const u64) }
+}
+
+/// Milliseconds since boot.
+#[inline]
+pub fn clock_millis() -> u64 {
+    unsafe { core::ptr::read_volatile((CLOCK_VA + 32) as *const u64) }
+}
