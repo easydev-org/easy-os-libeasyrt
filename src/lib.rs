@@ -85,6 +85,7 @@ pub mod sys {
     pub const MSR: u64 = 113;
     pub const VCPU_TRAPIO: u64 = 114;
     pub const VCPU_MSR_PASSTHRU: u64 = 118;
+    pub const VCPU_SETMSRSHADOW: u64 = 119;
     pub const TICKS_RUN: u64 = 94;
     pub const MAP_FRAME: u64 = 92;
 
@@ -237,6 +238,11 @@ pub fn vcpu_trapio(slot: usize, port: u16, trap: bool) {
 pub fn vcpu_msr_passthru(slot: usize, msr: u32) {
     unsafe { sys::raw3(sys::VCPU_MSR_PASSTHRU, slot as u64, msr as u64, 0) };
 }
+/// Set guest GS/KERNEL_GS/FS base shadow (which: 0=GS,1=KERNEL_GS,2=FS).
+pub fn vcpu_setmsrshadow(slot: usize, which: u32, val: u64) {
+    unsafe { sys::raw3(sys::VCPU_SETMSRSHADOW, slot as u64, which as u64, val) };
+}
+
 
 
 /// Slot of the most recently received transferred capability, or -1.
