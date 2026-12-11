@@ -33,6 +33,8 @@ pub mod sys {
     pub const PLATFORM_DEVICE: u64 = 42;
     pub const SPAWN: u64 = 50;
     pub const THREAD_CREATE: u64 = 115;
+    pub const THREAD_PARK: u64 = 116;
+    pub const THREAD_UNPARK: u64 = 117;
     pub const WAIT: u64 = 51;
     pub const YIELD: u64 = 52;
     pub const SLEEP: u64 = 53;
@@ -501,6 +503,17 @@ pub fn spawn(image: &[u8]) -> Option<usize> {
 pub fn thread_create(entry: u64, stack_top: u64, arg: u64) -> Option<usize> {
     let r = unsafe { sys::raw3(sys::THREAD_CREATE, entry, stack_top, arg) };
     if r == u64::MAX { None } else { Some(r as usize) }
+}
+
+/// Block the current thread until another thread calls thread_unpark on it.
+/// Lost-wakeup-safe: an unpark that arrived earlier makes this return at once.
+pub fn thread_park() {
+    unsafe { sys::raw3(sys::THREAD_PARK, 0, 0, 0) };
+}
+
+/// Wake thread `tid` (if parked, wake it; else latch a pending unpark).
+pub fn thread_unpark(tid: usize) -> bool {
+    (unsafe { sys::raw3(sys::THREAD_UNPARK, tid as u64, 0, 0) }) != u64::MAX
 }
 
 pub fn wait(tid: usize) -> i64 {
